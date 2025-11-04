@@ -1,38 +1,99 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Heart, Star, Share, Trophy, Medal, Key, Loader2 } from 'lucide-react';
 import { Property } from '../types';
 
-interface PropertyDetailProps {
-  properties: Property[];
-}
-
-export default function PropertyDetail({ properties }: PropertyDetailProps) {
+export default function PropertyDetail() {
   const { id } = useParams();
-  const property = properties[Number(id)];
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [isReserving, setIsReserving] = useState(false);
   const [selectedGuests, setSelectedGuests] = useState(1);
   const [reservationStatus, setReservationStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
-  if (!property) {
-    return <div>Property not found</div>;
-  }
+  useEffect(() => {
+    fetch(`/api/properties/${id}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to fetch property');
+        }
+        return response.json();
+      })
+      .then(data => {
+        setProperty(data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('Error fetching property:', err);
+        setError(err.message);
+        setLoading(false);
+      });
+  }, [id]);
 
   const handleReserve = async () => {
+    if (!property) return;
+
     setIsReserving(true);
     setReservationStatus('idle');
-    
+
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const checkIn = property.dates.split('-')[0].trim();
+      const checkOut = property.dates.split('-')[1].trim();
+      const totalNights = 5;
+      const cleaningFee = Math.round(property.price * 0.15);
+      const serviceFee = Math.round(property.price * 0.17);
+      const subtotal = property.price * totalNights;
+      const total = subtotal + cleaningFee + serviceFee;
+
+      const response = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          propertyId: property.id,
+          checkIn,
+          checkOut,
+          guests: selectedGuests,
+          totalPrice: total,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create reservation');
+      }
+
       setReservationStatus('success');
     } catch (error) {
+      console.error('Error creating reservation:', error);
       setReservationStatus('error');
     } finally {
       setIsReserving(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-rose-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading property...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !property) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500">Property not found</p>
+        </div>
+      </div>
+    );
+  }
 
   const cleaningFee = Math.round(property.price * 0.15);
   const serviceFee = Math.round(property.price * 0.17);

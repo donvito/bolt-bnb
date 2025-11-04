@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Database
+bolt.db
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

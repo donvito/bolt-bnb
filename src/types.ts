@@ -1,4 +1,5 @@
 export interface Property {
+  id?: number;
   imageUrl: string;
   images: string[];
   location: string;
