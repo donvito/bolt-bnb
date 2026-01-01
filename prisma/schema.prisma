@@ -1,0 +1,44 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Property {
+  id          Int      @id @default(autoincrement())
+  imageUrl    String
+  images      String   // JSON string array
+  location    String
+  title       String
+  price       Float
+  rating      Float
+  dates       String
+  guests      Int
+  bedrooms    Int
+  beds        Int
+  bathrooms   Float
+  reviews     Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Host information
+  host        Host     @relation(fields: [hostId], references: [id])
+  hostId      Int
+}
+
+model Host {
+  id            Int        @id @default(autoincrement())
+  name          String
+  isSuperhost   Boolean
+  hostingSince  String
+  avatar        String?
+  properties    Property[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
